@@ -14,15 +14,25 @@ import {
 } from "../src/domain/logic.ts";
 import { impactClaim, milestones, sampleSources, teamMembers, workItems } from "../src/data/fixtures.ts";
 import { decodeDemoState, readDemoState, writeDemoState, resetDemoState, DEMO_STORAGE_KEY } from "../src/services/local-demo-storage.ts";
-import { createBriefingFacts, createDeterministicBriefing, parseBriefingRequest, validateModelBriefing } from "../src/services/briefing.ts";
-import { generateBriefingWithOpenAI } from "../src/services/openai-briefing.ts";
+import { createDeterministicBriefing } from "../src/services/briefing.ts";
 
 function makeSnapshot(state = createInitialDemoState()) {
+  const memberById = new Map(teamMembers.map((member) => [member.id, member]));
+  const items = workItems.map((item) => {
+    const ownerId = state.ownerOverrides[item.id] ?? item.ownerId;
+    return {
+      ...item,
+      ownerId,
+      ownerName: ownerId ? memberById.get(ownerId)?.name : item.ownerName,
+      status: state.doneItemIds.includes(item.id) ? "done" : item.status,
+      snoozedUntil: state.snoozedUntil[item.id],
+    };
+  });
   return {
     lens: state.lens,
     scenario: state.scenario,
-    workItems,
-    sources: sampleSources,
+    workItems: items,
+    sources: applyScenarioToSources(sampleSources, state.scenario),
     members: teamMembers,
     milestones,
     dependencies: [],
@@ -131,50 +141,104 @@ test("visitor state is isolated per browser storage and reset restores shared fi
   assert.equal(workItems.find((item) => item.id === "WEB-482")?.ownerId, "priya-nair");
 });
 
-test("briefing request accepts only bounded synthetic demo overlays", () => {
-  const valid = parseBriefingRequest({ lens: "pm", scenario: "normal", ownerOverrides: {}, doneItemIds: [], snoozedUntil: {} });
-  assert.ok(valid);
-  assert.equal(parseBriefingRequest({ lens: "admin", scenario: "normal", ownerOverrides: {}, doneItemIds: [], snoozedUntil: {} }), null);
-  assert.equal(parseBriefingRequest({ lens: "pm", scenario: "normal", ownerOverrides: { "WEB-482": "unknown-user" }, doneItemIds: [], snoozedUntil: {} }), null);
-  assert.equal(parseBriefingRequest({ lens: "pm", scenario: "normal", ownerOverrides: {}, doneItemIds: ["external-item"], snoozedUntil: {} }), null);
+const briefingText = (briefing) => briefing.sections.flatMap((section) => [section.summary, ...section.points.map((point) => point.text)]).join(" ");
+const briefingSection = (briefing, key) => briefing.sections.find((section) => section.key === key);
+
+test("rules-based briefing produces the six scannable sections with cited normal-scenario facts", () => {
+  const briefing = createDeterministicBriefing(makeSnapshot(), Date.parse("2026-12-17T12:00:00+05:30"));
+  const text = briefingText(briefing);
+  assert.equal(briefing.mode, "rules-based");
+  assert.deepEqual(briefing.sections.map((section) => section.key), ["executive", "priorities", "changes", "attention", "blockers", "decision"]);
+  assert.equal(briefing.attentionCount, 3);
+  assert.match(text, /Checkout recovery plan/);
+  assert.match(text, /inferred/i);
+  assert.match(text, /no confirmed dependency/i);
+  assert.match(text, /Leo Chen/);
+  assert.match(text, /Amina Yusuf/);
+  assert.ok(briefingSection(briefing, "changes").points.some((point) => point.sourceRecordIds.includes("source-pr-841")));
+  assert.ok(briefingSection(briefing, "changes").points.some((point) => point.sourceRecordIds.includes("source-slack-817")));
 });
 
-test("briefing model output requires four evidence-grounded sections with required citations", () => {
-  const request = { lens: "pm", scenario: "normal", ownerOverrides: {}, doneItemIds: [], snoozedUntil: {} };
-  const fallback = createDeterministicBriefing(request);
-  const candidate = { sections: fallback.sections.map(({ key, text, sourceRecordIds }) => ({ key, text, sourceRecordIds })) };
-  assert.equal(validateModelBriefing(candidate, createBriefingFacts(request))?.length, 4);
-  const fabricated = structuredClone(candidate);
-  fabricated.sections.find((section) => section.key === "attention").text = "The Mobile beta release will be blocked by an approved dependency next week.";
-  assert.equal(validateModelBriefing(fabricated, createBriefingFacts(request)), null);
-  const uncited = structuredClone(candidate);
-  uncited.sections[0].sourceRecordIds = [];
-  assert.equal(validateModelBriefing(uncited, createBriefingFacts(request)), null);
+test("conflict scenario changes the briefing and presents both values without choosing one", () => {
+  const conflict = createDeterministicBriefing(makeSnapshot({ ...createInitialDemoState(), scenario: "conflict" }), Date.parse("2026-12-17T12:00:00+05:30"));
+  const changeText = briefingSection(conflict, "changes").points.map((point) => point.text).join(" ");
+  assert.match(changeText, /Jira.*In Review.*Slack.*In Progress/);
+  assert.equal(briefingSection(conflict, "changes").points[0].certainty, "needs-confirmation");
+  assert.ok(briefingText(conflict).includes("Neither is selected as authoritative"));
 });
 
-test("AI briefing uses structured Responses output when available and falls back safely", async () => {
-  const request = { lens: "pm", scenario: "normal", ownerOverrides: {}, doneItemIds: [], snoozedUntil: {} };
-  const fallback = createDeterministicBriefing(request);
-  const modelSections = fallback.sections.map(({ key, text, sourceRecordIds }) => ({ key, text, sourceRecordIds }));
-  let called = false;
-  const result = await generateBriefingWithOpenAI(request, "fake-test-key", "test-model", async (_url, init) => {
-    called = true;
-    const body = JSON.parse(init.body);
-    assert.equal(body.store, false);
-    assert.equal(body.text.format.type, "json_schema");
-    return new Response(JSON.stringify({ status: "completed", output_text: JSON.stringify({ sections: modelSections }) }), { status: 200 });
-  });
-  assert.equal(called, true);
-  assert.equal(result.mode, "ai");
-  assert.equal(result.model, "test-model");
-  let missingKeyCalled = false;
-  const noKey = await generateBriefingWithOpenAI(request, undefined, "test-model", async () => { missingKeyCalled = true; throw new Error("must not call provider"); });
-  assert.equal(noKey.mode, "fallback");
-  assert.equal(missingKeyCalled, false);
-  const invalid = await generateBriefingWithOpenAI(request, "fake-test-key", "test-model", async () => new Response(JSON.stringify({ status: "completed", output_text: JSON.stringify({ sections: [] }) }), { status: 200 }));
-  assert.equal(invalid.mode, "fallback");
-  assert.equal(invalid.reason, "invalid-output");
-  const failed = await generateBriefingWithOpenAI(request, "fake-test-key", "test-model", async () => new Response("{}", { status: 503 }));
-  assert.equal(failed.mode, "fallback");
-  assert.equal(failed.reason, "provider-error");
+test("stale and partial scenarios identify their data limitations", () => {
+  const stale = createDeterministicBriefing(makeSnapshot({ ...createInitialDemoState(), scenario: "stale" }), Date.parse("2026-12-17T12:00:00+05:30"));
+  const partial = createDeterministicBriefing(makeSnapshot({ ...createInitialDemoState(), scenario: "partial" }), Date.parse("2026-12-17T12:00:00+05:30"));
+  assert.match(briefingText(stale), /stale|last-known/i);
+  assert.match(briefingText(stale), /16 Dec 2026/);
+  assert.match(briefingText(partial), /SLACK-817.*unavailable|unavailable.*SLACK-817/i);
+  assert.match(briefingText(partial), /cannot be verified/i);
+});
+
+test("error scenario labels last-known Jira records without claiming a live outage", () => {
+  const error = createDeterministicBriefing(makeSnapshot({ ...createInitialDemoState(), scenario: "error" }), Date.parse("2026-12-17T12:00:00+05:30"));
+  const text = briefingText(error);
+  assert.match(text, /synthetic Jira source error/i);
+  assert.match(text, /last-known samples/i);
+  assert.doesNotMatch(text, /Jira is currently down|live Jira outage/i);
+});
+
+test("assign and Mark Done overlays update priorities and briefing wording", () => {
+  const initial = createInitialDemoState();
+  const assignedState = applyDemoAction(initial, { type: "assign", itemId: "WEB-482", assigneeId: "amina-yusuf" }, "maya-patel", "2026-12-17T09:00:00+05:30", "", "assign-briefing");
+  const assigned = createDeterministicBriefing(makeSnapshot(assignedState), Date.parse("2026-12-17T12:00:00+05:30"));
+  assert.match(briefingText(assigned), /current demo owner is Amina Yusuf/);
+  assert.match(briefingText(assigned), /local assignment/i);
+
+  const doneState = applyDemoAction(initial, { type: "mark-done", itemId: "WEB-482" }, "maya-patel", "2026-12-17T09:00:00+05:30", "false", "done-briefing");
+  const done = createDeterministicBriefing(makeSnapshot(doneState), Date.parse("2026-12-17T12:00:00+05:30"));
+  const priorityText = briefingSection(done, "priorities").points.filter((point) => !point.localOnly).map((point) => point.text).join(" ");
+  assert.equal(done.activeItemCount, 2);
+  assert.doesNotMatch(priorityText, /Checkout recovery plan/);
+  assert.match(briefingText(done), /marked Done in this browser/i);
+});
+
+test("snoozed items are excluded from active priorities and explained as local state", () => {
+  const now = Date.parse("2026-12-17T12:00:00+05:30");
+  const snoozedState = applyDemoAction(createInitialDemoState(), { type: "snooze", itemId: "WEB-482", until: "2026-12-19T12:00:00+05:30" }, "maya-patel", "2026-12-17T09:00:00+05:30", "", "snooze-briefing");
+  const briefing = createDeterministicBriefing(makeSnapshot(snoozedState), now);
+  const sourcePriorities = briefingSection(briefing, "priorities").points.filter((point) => !point.localOnly).map((point) => point.text).join(" ");
+  assert.equal(briefing.activeItemCount, 2);
+  assert.doesNotMatch(sourcePriorities, /Checkout recovery plan/);
+  assert.match(briefingText(briefing), /snoozed until/i);
+});
+
+test("recorded decisions appear as local receipts without resolving inferred dependencies", () => {
+  const decided = appendDecision(createInitialDemoState(), { itemId: "ID-API-CONTRACT", responseId: "confirm-contract", outcome: "approved", actorId: "maya-patel" }, "2026-12-17T10:00:00+05:30", "decision-briefing");
+  const briefing = createDeterministicBriefing(makeSnapshot(decided), Date.parse("2026-12-17T12:00:00+05:30"));
+  const decisionText = briefingSection(briefing, "decision").points.map((point) => point.text).join(" ");
+  assert.match(decisionText, /Maya Patel approved/);
+  assert.match(decisionText, /local decision receipt only/i);
+  assert.match(decisionText, /no confirmed dependency/i);
+});
+
+test("empty briefing input returns explicit empty and confirmation states", () => {
+  const empty = createDeterministicBriefing({ ...makeSnapshot(), workItems: [], sources: [], milestones: [], dependencies: [] }, Date.parse("2026-12-17T12:00:00+05:30"));
+  assert.equal(empty.activeItemCount, 0);
+  assert.match(briefingSection(empty, "executive").summary, /No active work remains/);
+  assert.match(briefingSection(empty, "changes").points[0].text, /No source-record changes/);
+  assert.match(briefingSection(empty, "blockers").points[0].text, /No blocked teammate/);
+});
+
+test("briefing generation is deterministic, leaves its input untouched, and makes no network request", () => {
+  const snapshot = makeSnapshot();
+  const before = structuredClone(snapshot);
+  const originalFetch = globalThis.fetch;
+  let requests = 0;
+  globalThis.fetch = async () => { requests += 1; throw new Error("Network access is not part of the demo briefing"); };
+  try {
+    const first = createDeterministicBriefing(snapshot, Date.parse("2026-12-17T12:00:00+05:30"));
+    const second = createDeterministicBriefing(snapshot, Date.parse("2026-12-17T12:00:00+05:30"));
+    assert.deepEqual(first, second);
+    assert.deepEqual(snapshot, before);
+    assert.equal(requests, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });

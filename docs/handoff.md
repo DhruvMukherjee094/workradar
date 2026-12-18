@@ -1,4 +1,4 @@
-# WorkRadar UX and developer handoff
+﻿# WorkRadar UX and developer handoff
 
 ## Status and source of truth
 
@@ -196,4 +196,5 @@ Keep 1440x1024 as the reference. At 1280, reduce gutters and allow compact navig
 
 ## Codex implementation brief
 
-For future changes, continue in the existing Next.js App Router and TypeScript structure, using [`../tokens.json`](../tokens.json) and the fixture model above. Preserve the approved content and certainty labels, especially the Impact Card copy. Keep actions confirmed and browser-local; do not connect external services or write back. The no-key path must remain complete; any optional AI must be server-only and fact-validated. Keep keyboard, contrast, responsive, loading/error/data-state requirements intact. Run focused checks and report remaining mismatches. Do not expand scope beyond the [PRD v1.2](WorkRadar_PRD_v1.2_Final.docx) and [Step 1 register](WorkRadar_Step_1_Final_Closeout_and_Decision_Register.docx).
+For future changes, continue in the existing Next.js App Router and TypeScript structure, using [`../tokens.json`](../tokens.json) and the fixture model above. Preserve the approved content and certainty labels, especially the Impact Card copy. Keep actions confirmed and browser-local; do not connect external services or write back. The briefing is a deterministic, rules-based demo feature. It must work without an API key, external model provider, or network request. Keep citations, certainty labels, and local-only action/decision caveats visible. Keep keyboard, contrast, responsive, loading/error/data-state requirements intact. Run focused checks and report remaining mismatches. Do not expand scope beyond the [PRD v1.2](WorkRadar_PRD_v1.2_Final.docx) and [Step 1 register](WorkRadar_Step_1_Final_Closeout_and_Decision_Register.docx).
+

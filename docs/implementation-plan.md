@@ -27,7 +27,7 @@ The source documents establish an assignment MVP, not validated market demand or
 |---|---|
 | Implemented application behavior | Shared responsive shell; four routes; interactive search/feed; PM/EM lens; five data scenarios; local Assign/Done/Snooze/Undo; confirmed local decision history; generated tokens; typed fixtures; versioned browser storage and reset/recovery. |
 | Browser-local demo behavior | Each browser profile stores lens/scenario/actions/decisions in `localStorage`. A fresh or cleared browser returns to Normal sample. Controls remain inert until saved state hydrates. No cross-visitor data sharing occurs. |
-| AI briefing behavior | Optional server-side OpenAI Responses integration is implemented behind `OPENAI_API_KEY`; deterministic briefing remains the default and fallback. Model text is schema-constrained and checked against fixture evidence, with no model-written actions or dependency edges. |
+| AI briefing behavior | A deterministic rules-based briefing derives from current synthetic records, scenario, lens, and browser-local actions/decisions. No external model, key, or network request is required. |
 | External system behavior | None. No actual Jira/GitHub/Slack connection or write-back is in MVP scope. |
 ## 3. MoSCoW scope
 
@@ -47,7 +47,7 @@ The source documents establish an assignment MVP, not validated market demand or
 
 ### Should have
 
-- Optional server-side LLM adapter for summaries and response drafts with structured output and factual-claim validation. Feature is off/fallback-safe when provider configuration is absent.
+- Evidence-cited deterministic briefing that recalculates from the current synthetic sample and local actions/decisions.
 - Small, evidence-supported team workload context in the EM lens. Omit if fixture evidence does not support it.
 - A compact decision/action history visible from relevant work details.
 
@@ -78,7 +78,7 @@ work-radar/
     (workspace)/search/page.tsx
     (workspace)/states/page.tsx         # demo/QA, not primary navigation
     error.tsx / not-found.tsx
-    api/briefing/route.ts                # optional server-only model adapter
+    # No briefing API route; deterministic briefing runs locally
   src/components/{shell,ui,states}/
   src/features/{dashboard,priority-feed,impact-card,search,item-actions}/
   src/domain/{types,claims,dependencies,priority}/
@@ -111,7 +111,7 @@ Keep source fixtures immutable. Apply Assign/Done/Snooze and recorded decisions 
 
 ### AI boundary
 
-The no-key path uses deterministic summaries and response drafts. When `OPENAI_API_KEY` is configured only in the server environment, send synthetic records only; request structured sections and record citations. Validate the schema, exact allowed source IDs, grounded entity/ID/number text, and the inferred Mobile beta uncertainty boundary before rendering. Reject invalid output, never permit model-created dependency edges or decisions, and fall back deterministically on missing configuration, timeout, provider failure, or invalid output. `OPENAI_MODEL` is an optional override; the default is `gpt-6-luna`. Do not store secrets in client code or fixtures.
+The briefing is generated locally with deterministic rules from the current fixture snapshot and browser-local state. No model provider, API key, network call, or AI-generated response draft is used. Preserve exact source citations and certainty labels; keep the Mobile beta effect inferred and clearly ask for confirmation of any dependency.
 
 ## 7. Navigation and interaction requirements
 
@@ -156,12 +156,12 @@ Domain unit tests cover ordering, search, scenarios, actions, decision history, 
 
 | Phase | Work and dependencies | Definition of done |
 |---|---|---|
-| 0. Approve and resolve | Approve this plan; settle provider/model only if optional AI is enabled; decide GitHub/Vercel destination before remote work. | Scope and open decisions recorded; no unresolved blocker is silently assumed. |
+| 0. Approve and resolve | Approve scope and decide the GitHub/Vercel destination before remote work. | Scope and open decisions recorded; no unresolved blocker is silently assumed. |
 | 1. Foundation | **Complete.** Existing scaffold, runtime, tokens/fonts, routes, shared shell, responsive primitives, and synthetic fixtures are in place. Visual review captured the four routes at 1440Ã—1024 and 390Ã—844. A mobile Priority Feed action-menu placement issue was corrected so the menu sits beside the row badge. | All four routes render the shared shell; synthetic/not-connected label is consistent; responsive navigation and layouts reviewed; lint, typecheck, and production build pass. No business workflow is claimed complete. |
 | 2. Domain/demo data | Typed fixtures, timestamps/freshness, explicit graph, deterministic ranking, scenario transforms, storage schema. | Fixtures match the handoff; no unsupported edge; unit tests cover validators/order/scenarios/storage recovery. |
 | 3. Core screens | Dashboard, feed, Impact Card, Search, PM/EM lens, all local actions and decision confirmation. | Required content and interactions work from the same fixture set; cited facts and inferred claims stay distinct; interaction tests pass. |
 | 4. States and accessibility | Loading/empty/error/partial/stale/conflict/success, responsive layouts, keyboard and screen-reader behavior. | All specified scenarios are reachable and honest; no clipped evidence at target breakpoints; accessibility review and focused E2E path pass. |
-| 5. Optional AI | Only after provider/model choice; server adapter and claim validation. | No-key use remains complete; invalid/model-failure path falls back; no unsupported claims or model-written edges; secrets remain server-side. Skip this phase if no provider is approved. |
+| 5. Intelligent demo briefing | Deterministic summaries from current fixture/scenario/local state, with explicit citations and uncertainty. | Scenario and local changes are reflected; no API key, provider, network, decisions, or unsupported dependencies are required. |
 | 6. Delivery | Build-ready; deployment remains external. README covers the public demo's no-login, no-secret, browser-local behavior. | Vercel deployment, public URL smoke test, and GitHub CI are not configured or claimed complete. |
 
 ## 13. Requirement screen/feature acceptance test
@@ -180,7 +180,7 @@ Domain unit tests cover ordering, search, scenarios, actions, decision history, 
 | Shared PM/EM data | Shared shell and all screens | Toggle changes framing/order only; both lenses retain same evidence and people. |
 | No fake integrations | Shell, source records, states | UI always states synthetic/not connected; demo source error is not described as a real outage. |
 | Honest freshness and conflicts | Dashboard, Feed, Search, states | Stale shows timestamp/age; conflict shows both source values/times; partial names missing source. |
-| No-key usability and optional AI | Summary service | Run with no environment variables; fallback is complete; invalid optional output is rejected. |
+| Rules-based briefing | Summary service | Verify all sections, scenarios, local action/decision updates, evidence labels, deterministic output, and no network calls. |
 | No employee surveillance | All screens/data | No productivity score/ranking, activity-derived judgment, or unsubstantiated workload conclusion. |
 | Desktop and responsive behavior | All screens | Visual/interaction review at 1440x1024 and narrower layouts confirms readable content and reachable actions. |
 | Keyboard and contrast | Shared components/states | Keyboard-only path works; focus is visible; final rendered text/control pairs meet AA. |
@@ -189,7 +189,7 @@ Domain unit tests cover ordering, search, scenarios, actions, decision history, 
 
 ## 14. Unresolved decisions and risks
 
-1. **AI provider/model:** not named in source requirements. Keep AI optional and provider-neutral until explicitly chosen; no blocker to a useful no-key MVP.
+1. **Intelligent briefing:** uses deterministic local rules; no provider or API key is required.
 2. **Synthetic dependency edge:** no source currently confirms that PR-841 blocks the Mobile beta. Keep the relationship inferred and say confirmation is needed. Do not manufacture a record to make the risk look certain.
 3. **Conflict fixture authority:** approve which system is authoritative for each conflicting field before implementing resolution guidance. Until then, show both values and timestamps without choosing.
 4. **Deployment target:** the GitHub owner, repository, and `main` branch are established. Vercel team/project and production deployment settings remain to be selected before deployment.
@@ -198,6 +198,9 @@ Domain unit tests cover ordering, search, scenarios, actions, decision history, 
 
 ## Current phase exit report
 
-The interactive browser-local demo is implemented and published in the public GitHub repository. It includes Search and feed filters, PM/EM lenses, local Assign/Mark Done/Snooze/Undo, Impact Card decision confirmation/history, synthetic scenarios, versioned localStorage with reset and malformed-data recovery, and an optional server-only OpenAI briefing with deterministic fallback. The original approved raster exports were removed during earlier cleanup; text and token specifications remain. Browser review covered Today, Priority, and Item Details at desktop-sized viewport; all four routes were reviewed at 390×844. Prior 360px captures cover Today, Search, and Item Details; the 360×800 viewport and full mobile action/dialog paths were not completed in that review. Available screenshots are listed under `../screens/implementation-review/final-qa/`. `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd test` (13 passing), and `npm.cmd run build` passed. A configured-key live provider test, desktop Search review, complete 360×800 mobile workflow review, keyboard-only/accessibility audit, and public Vercel deployment/public URL smoke test remain outstanding.
+The interactive browser-local demo is implemented and published in the public GitHub repository. It includes Search and feed filters, PM/EM lenses, local Assign/Mark Done/Snooze/Undo, Impact Card decision confirmation/history, synthetic scenarios, versioned localStorage with reset and malformed-data recovery, and a deterministic rules-based briefing that requires no API key or network. The original approved raster exports were removed during earlier cleanup; text and token specifications remain. Browser review covered Today, Priority, and Item Details at desktop-sized viewport; all four routes were reviewed at 390×844. Prior 360px captures cover Today, Search, and Item Details; the 360×800 viewport and full mobile action/dialog paths were not completed in that review. Available screenshots are listed under `../screens/implementation-review/final-qa/`. `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd test` (19 passing), and `npm.cmd run build` passed. A live provider test is not applicable because the briefing uses no external provider. Desktop Search review, complete 360×800 mobile workflow review, keyboard-only/accessibility audit, and public Vercel deployment/public URL smoke test remain outstanding.
 
-**Next phase:** choose the Vercel account/team and project, then set up a deployment and public URL smoke test. Preserve browser-local isolation and synthetic/not-connected attribution. Live Jira/GitHub/Slack integrations remain out of scope.
+**Briefing status:** deterministic rules-based demo briefing implemented locally and does not require credentials or a network. **Next phase:** choose the Vercel account/team and project, then set up a deployment and public URL smoke test. Preserve browser-local isolation and synthetic/not-connected attribution. Live Jira/GitHub/Slack integrations remain out of scope.
+
+
+
