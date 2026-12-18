@@ -2,9 +2,9 @@
 
 ## Status and source of truth
 
-Implement against PRD v1.2, the Step 1 Closeout & Decision Register, this handoff, and `tokens.json`. The assignment is a single-user manager-facing delivery visibility and decision-support MVP. Product Managers are primary; Engineering Managers are secondary. Both see the same synthetic records through different lenses.
+Implement against the [PRD v1.2](WorkRadar_PRD_v1.2_Final.docx), [Step 1 Closeout & Decision Register](WorkRadar_Step_1_Final_Closeout_and_Decision_Register.docx), this handoff, and the root-level [`tokens.json`](../tokens.json). The assignment is a single-user manager-facing delivery visibility and decision-support MVP. Product Managers are primary; Engineering Managers are secondary. Both see the same synthetic records through different lenses.
 
-Raster screen exports and review screenshots were removed from the cleaned workspace at the user's request. This handoff and `tokens.json` retain the design direction, content hierarchy, and interaction requirements; use these editable text/token sources for future implementation work.
+The approved raster UX exports were removed from the workspace during cleanup. Actual mobile implementation review captures are retained under [`../screens/implementation-review/final-qa/`](../screens/implementation-review/final-qa/). This handoff and [`tokens.json`](../tokens.json) retain the design direction, content hierarchy, and interaction requirements; use these editable text/token sources for future implementation work.
 
 All people, project names, source IDs, timestamps, and scenarios below are synthetic. GitHub, Slack, and Jira describe fixture provenance only. The application is not connected to these services.
 
@@ -16,7 +16,7 @@ Use the persistent labels **Synthetic demo data - Not connected** and **Sample s
 
 ## Visual direction and typography
 
-Use the Premium Mixed Dark tokens in `tokens.json`: midnight-indigo navigation, layered charcoal-indigo workspace, cobalt actions, coral critical/high signals, amber due/stale, lavender inferred/conflict, and blue confirmed facts. Use semantic text labels and icons with color. Keep the supplied type roles: Manrope for display headings, Inter for UI/body, IBM Plex Mono for source IDs. No gratuitous gradients or neon. Token contrast ratios are a starting audit; final rendered text, borders, focus states, badges, and overlays still require WCAG AA checks.
+Use the Premium Mixed Dark tokens in [`../tokens.json`](../tokens.json): midnight-indigo navigation, layered charcoal-indigo workspace, cobalt actions, coral critical/high signals, amber due/stale, lavender inferred/conflict, and blue confirmed facts. Use semantic text labels and icons with color. Keep the supplied type roles: Manrope for display headings, Inter for UI/body, IBM Plex Mono for source IDs. No gratuitous gradients or neon. Token contrast ratios are a starting audit; final rendered text, borders, focus states, badges, and overlays still require WCAG AA checks.
 
 ## Shared application shell
 
@@ -190,10 +190,10 @@ Keep 1440x1024 as the reference. At 1280, reduce gutters and allow compact navig
 
 ## Asset and icon references
 
-- Design source: `tokens.json` plus this handoff. Raster references are not included in the cleaned workspace.
+- Design source: [`../tokens.json`](../tokens.json) plus this handoff. The original approved raster references are not included in the cleaned workspace; implementation QA captures are under [`../screens/implementation-review/final-qa/`](../screens/implementation-review/final-qa/).
 - Use Lucide line icons (18-20 px) with accessible names/labels. Avoid third-party logos; source name and ID text is sufficient.
 - Bundle Manrope, Inter, IBM Plex Mono only if licensing/distribution is confirmed; otherwise use the declared fallbacks.
 
 ## Codex implementation brief
 
-For future changes, continue in the existing Next.js App Router and TypeScript structure, using `tokens.json` and the fixture model above. Preserve the approved content and certainty labels, especially the Impact Card copy. Keep actions confirmed and browser-local; do not connect external services or write back. The no-key path must remain complete; any optional AI must be server-only and fact-validated. Keep keyboard, contrast, responsive, loading/error/data-state requirements intact. Run focused checks and report remaining mismatches. Do not expand scope beyond PRD v1.2 and the Step 1 register.
+For future changes, continue in the existing Next.js App Router and TypeScript structure, using [`../tokens.json`](../tokens.json) and the fixture model above. Preserve the approved content and certainty labels, especially the Impact Card copy. Keep actions confirmed and browser-local; do not connect external services or write back. The no-key path must remain complete; any optional AI must be server-only and fact-validated. Keep keyboard, contrast, responsive, loading/error/data-state requirements intact. Run focused checks and report remaining mismatches. Do not expand scope beyond the [PRD v1.2](WorkRadar_PRD_v1.2_Final.docx) and [Step 1 register](WorkRadar_Step_1_Final_Closeout_and_Decision_Register.docx).

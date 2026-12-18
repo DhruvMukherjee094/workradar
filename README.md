@@ -1,48 +1,91 @@
 # WorkRadar
 
-WorkRadar is an interactive, evidence-led delivery visibility demo for product and engineering managers. It uses the approved Premium Mixed Dark design and synthetic Northstar sample records.
+**Delivery clarity for product and engineering managers.** WorkRadar is an evidence-led decision-support MVP that brings work updates, delivery risks, and blockers into one manager-facing view.
 
-## Public demo behavior
+[GitHub repository](https://github.com/DhruvMukherjee094/workradar) · **Deployment:** not yet deployed to Vercel.
 
-- No sign-in, database, API key, or external service is required. Jira, GitHub, and Slack are sample source labels only; none are connected.
-- Every browser starts from the same immutable synthetic fixtures. Lens, scenario, assignments, completed items, snoozes, actions, and decisions are stored in versioned browser `localStorage` (`workradar.demo.v1`). One browser's changes are not sent to or shared with another visitor.
-- Choose the visible **Reset demo** control (also available in the scenario menu) to clear local changes and restore the sample state. Clearing browser storage has the same effect.
-- The app hydrates browser state before enabling controls, preventing a fast action from being overwritten by the saved visitor state during initial load.
-- Vercel builds use the committed lockfile and do not depend on private files outside this project. `npm run build` generates CSS tokens from `tokens.json` before the Next.js production build.
-- The daily briefing works deterministically with no key. To enable optional model-generated wording, set `OPENAI_API_KEY` in local `.env.local` and/or Vercel's server-side environment settings. `OPENAI_MODEL` optionally overrides the default `gpt-6-luna`. Never use a `NEXT_PUBLIC_` key name. See [.env.example](.env.example).
-- The server sends only the synthetic WorkRadar fixtures to the OpenAI Responses API, requests schema-constrained output, checks every section's citations and certainty rules, and falls back to the deterministic summary on provider or validation failure. It does not generate decisions or dependency links.
+## The problem
 
-## Run and verify
+Delivery context is scattered across work items, code reviews, and conversations. Managers spend time piecing together what changed, what needs attention, and who is waiting on a decision. WorkRadar organizes that context and makes clear which statements are confirmed, inferred, or still need confirmation.
+
+## What you can do
+
+- **Today** (`/today`): review top work, recent changes, immediate attention, and blocked teammates.
+- **Priority Feed** (`/priority`): filter a deterministic, evidence-led list by team, review reason, and sample time.
+- **Search** (`/search`): find work, people, milestones, and source IDs, then open the related WorkRadar detail.
+- **Impact Card** (`/items/ID-API-CONTRACT`): inspect source evidence, uncertainty, possible milestone impact, response trade-offs, and the local decision history.
+- **Take local actions:** assign work, mark it done, snooze it, or record a human-confirmed decision. Changes have receipts and stay in the current browser.
+- **Explore sample states:** switch between Normal, Stale, Conflict, Partial, and Error scenarios.
+
+### Review captures
+
+These are actual mobile-width implementation review screenshots included in the repository:
+
+![WorkRadar Today dashboard at mobile width](screens/implementation-review/final-qa/360-today.png)
+
+[Impact Card review capture](screens/implementation-review/final-qa/360-impact-card.png) · [Search review capture](screens/implementation-review/final-qa/360-search.png)
+
+## AI briefing
+
+The daily briefing works without an API key using a deterministic summary from the synthetic fixtures. Optionally, configure a server-side OpenAI API key to generate structured briefing text. WorkRadar validates the output and its source citations, enforces the confirmed-versus-inferred boundary, and falls back to the deterministic summary if the provider is unavailable or the response fails validation. AI does not create decisions or dependency relationships.
+
+## Synthetic data and privacy
+
+All people, projects, work items, source records, timestamps, and scenarios are synthetic. Jira, GitHub, and Slack are source labels in sample data only; **no external systems are connected and no external write-back occurs**. The demo requires no sign-in or database.
+
+Each browser starts from the same immutable sample fixtures. That browser’s lens, scenario, assignments, snoozes, actions, and decisions are saved in versioned local storage. Visitors do not share changes with one another. Use **Reset demo** to restore the initial sample state.
+
+## Technology and architecture
+
+- Next.js App Router and TypeScript
+- React, Tailwind CSS, and Lucide React
+- Manrope, Inter, and IBM Plex Mono fonts bundled locally
+- Immutable synthetic fixtures and typed domain logic
+- Browser-local persistence; optional server-only OpenAI briefing endpoint
+- `tokens.json` as the design-token source, with generated CSS from `scripts/generate-tokens.mjs`
+
+```text
+app/                 Routes, shared app layout, and optional briefing API
+src/components/      Reusable shell, UI, dashboard, item, and search components
+src/domain/          Types and deterministic business rules
+src/data/            Immutable synthetic records and scenario data
+src/services/        Browser-local storage and briefing validation/provider logic
+tests/               Domain and service tests
+scripts/             Token generation
+docs/                PRD, discovery decisions, handoff, and implementation plan
+screens/             Actual implementation review captures
+```
+
+## Run locally
+
+Requirements: Node.js compatible with the Next.js version in `package.json` and npm.
 
 ```bash
 npm ci
 npm run dev
 ```
 
+Open [http://localhost:3000/today](http://localhost:3000/today). The demo path works with no environment variables and does not require external services.
+
+Run the project checks:
+
 ```bash
 npm run lint
 npm run typecheck
 npm test
 npm run build
-npm run start
 ```
 
-The application uses Next.js App Router, TypeScript, Tailwind CSS, Lucide React, local Fontsource fonts, and synthetic fixtures. No environment variables are required for the full deterministic demo path.
+## Optional AI configuration
 
-## Implemented demo features
+Copy `.env.example` to `.env.local` and set `OPENAI_API_KEY` on the server. `OPENAI_MODEL` may optionally override the configured default. Keep the key server-side: do not use a `NEXT_PUBLIC_` variable or commit `.env.local`. For a hosted deployment, configure the variable in the host’s server environment settings. AI is optional; the deterministic summary remains available without it.
 
-- Today, Priority Feed, Item Details / Impact Card, and Search routes.
-- Search by work, teammate, milestone, and source record; feed filters and deterministic ordering.
-- PM and EM lenses over the same evidence.
-- Assign, Mark Done, Snooze, Undo, and explicit local decision recording with history/receipts.
-- Normal, Stale, Conflict, Partial, and Error sample scenarios.
-- Responsive navigation and browser-local persistence/reset/recovery.
+## Project documents
 
-Visitor actions modify only local demo state. There are no live Jira/GitHub/Slack integrations, shared persistence, or autonomous write-backs. Optional AI is invoked only when the visitor requests a briefing and a server-side `OPENAI_API_KEY` is configured.
-
-## Design references
-
-- [Implementation plan](implementation-plan.md)
-- [UX and developer handoff](handoff.md)
+- [PRD v1.2](docs/WorkRadar_PRD_v1.2_Final.docx)
+- [Step 1 Closeout & Decision Register](docs/WorkRadar_Step_1_Final_Closeout_and_Decision_Register.docx)
+- [UX and developer handoff](docs/handoff.md)
+- [Implementation plan and current status](docs/implementation-plan.md)
 - [Design tokens](tokens.json)
-- Visual design references were removed from the workspace during cleanup; design direction remains documented in the handoff and tokens.
+
+The repository is public, but **a Vercel deployment and public deployment URL have not been created**.

@@ -4,15 +4,15 @@
 
 ## 1. Workspace review and current deliverables
 
-The workspace contains the PRD, Step 1 decision register, handoff, tokens, implementation plan, and a Next.js 16 App Router app with TypeScript, Tailwind CSS 4, Lucide React, local Fontsource fonts, and a lockfile. App routes are `/today`, `/priority`, `/items/[id]`, and `/search`. Shared shell/UI components live in `src/components/`; types, fixtures, and services are separated under `src/domain/`, `src/data/`, and `src/services/`. CSS tokens are generated from root-level `tokens.json` by `scripts/generate-tokens.mjs`. Original raster exports were removed at the user's request; current QA captures are in `screens/implementation-review/final-qa/`. A local Git repository is initialized for this checkpoint; no remote, CI pipeline, or Vercel project is configured.
+The workspace contains the [PRD v1.2](WorkRadar_PRD_v1.2_Final.docx), [Step 1 decision register](WorkRadar_Step_1_Final_Closeout_and_Decision_Register.docx), [handoff](handoff.md), this implementation plan, root-level [`tokens.json`](../tokens.json), and a Next.js 16 App Router app with TypeScript, Tailwind CSS 4, Lucide React, local Fontsource fonts, and a lockfile. App routes are `/today`, `/priority`, `/items/[id]`, and `/search`. Shared shell/UI components live in `../src/components/`; types, fixtures, and services are separated under `../src/domain/`, `../src/data/`, and `../src/services/`. CSS tokens are generated from root-level `tokens.json` by `../scripts/generate-tokens.mjs`. Original approved raster exports were removed at the user's request; current QA captures are in `../screens/implementation-review/final-qa/`. The public GitHub repository is [DhruvMukherjee094/workradar](https://github.com/DhruvMukherjee094/workradar), with the current `main` branch published. No CI pipeline or Vercel project is configured.
 
-The source handoff and `tokens.json` retain the approved design direction and screen specifications. No raster exports are packaged in the cleaned project.
+The [source handoff](handoff.md) and root-level [`tokens.json`](../tokens.json) retain the approved design direction and screen specifications. The original approved UX raster exports are not packaged; actual implementation review screenshots are retained in `../screens/implementation-review/final-qa/`.
 
 The source documents establish an assignment MVP, not validated market demand or measured delivery outcomes. All people, work, source IDs, timestamps, conflicts, and milestones in this package are synthetic. No Jira, GitHub, or Slack connection exists or is implied.
 
 ## 2. Review findings and decisions
 
-- Retain the Premium Mixed Dark direction and Manrope / Inter / IBM Plex Mono roles. Tokens define named semantic colors and component states; `handoff.md` explains their use. The contrast audit is design-token math, not a substitute for checking rendered text, focus indicators, opacity, or actual assets.
+- Retain the Premium Mixed Dark direction and Manrope / Inter / IBM Plex Mono roles. Tokens define named semantic colors and component states; [`handoff.md`](handoff.md) explains their use. The contrast audit is design-token math, not a substitute for checking rendered text, focus indicators, opacity, or actual assets.
 - The dashboard must answer top work, changes, immediate attention, and blockers in that order. Do not turn this into a generic metrics dashboard.
 - `WEB-482` Checkout recovery and `PR-841` Identity API are separate unless an explicit, cited fixture record links them.
 - `PR-841` In Review is confirmed. Mobile beta impact is inferred. Whether the contract still blocks downstream work needs confirmation. No inferred edge may be rendered as a confirmed dependency.
@@ -64,8 +64,11 @@ Live Jira/GitHub/Slack integrations; external write-back; autonomous decisions; 
 
 ```text
 work-radar/
+  docs/                               # PRD, Step 1 register, handoff, implementation plan
+  README.md
+  tokens.json                         # remains at the repository root
   public/fonts/                         # licensed font files, if available
-  # Raster design exports are not packaged after cleanup; use handoff.md + tokens.json.
+  # Use docs/handoff.md + root tokens.json; approved raster exports were removed.
   src/app/
     layout.tsx                          # global metadata, fonts, theme
     (workspace)/layout.tsx              # shared shell
@@ -130,13 +133,13 @@ At 1440x1024 preserve the supplied composition. Below 1280 compact navigation if
 
 ## 9. Accessibility and design-system implementation
 
-Implement `tokens.json` as CSS custom properties. Use supplied type roles and licensed font files when available; otherwise use the specified fallbacks. Use semantic headings/landmarks, keyboard-operable controls, restored dialog focus, reduced-motion support, non-color certainty/severity labels, and WCAG AA contrast for actual rendered text and controls. The contrast ratios in `tokens.json` must be rechecked against the final rendered states, especially focus, disabled, hover, and overlays. Use Lucide line icons with text/accessibility labels; external brand marks are unnecessary.
+Implement root-level [`tokens.json`](../tokens.json) as CSS custom properties. Use supplied type roles and licensed font files when available; otherwise use the specified fallbacks. Use semantic headings/landmarks, keyboard-operable controls, restored dialog focus, reduced-motion support, non-color certainty/severity labels, and WCAG AA contrast for actual rendered text and controls. The contrast ratios in `tokens.json` must be rechecked against the final rendered states, especially focus, disabled, hover, and overlays. Use Lucide line icons with text/accessibility labels; external brand marks are unnecessary.
 
 ## 10. Local, GitHub, and Vercel plan
 
 After implementation approval, select and pin a currently supported Node LTS compatible with the selected Next.js release, scaffold the App Router/TypeScript project, commit a single lockfile, and document `dev`, `build`, `start`, `lint`, `typecheck`, `test`, and `test:e2e` commands. The app must run locally with no environment variables and without network access for the demo path. Keep optional model credentials in server-only environment configuration.
 
-The workspace currently has no Git repository/remote or Vercel project. After approval and a passing production build, initialize Git, connect the chosen GitHub repository, run CI on pull requests, connect Vercel, use Preview deployments for pull requests, and Production from the chosen default branch. Confirm repository owner/name and Vercel target before remote setup or deployment. No remote account or deployment is created by this plan.
+The public GitHub repository is [DhruvMukherjee094/workradar](https://github.com/DhruvMukherjee094/workradar), and `main` contains the implemented MVP. GitHub CI is not configured. No Vercel project is linked and no public deployment exists. Before deployment, confirm the intended Vercel account/team and project, then configure Preview and Production deployments from the chosen branch. Do not claim a public URL until a deployment has been completed and smoke-tested.
 
 ## 11. Practical test strategy
 
@@ -189,12 +192,12 @@ Domain unit tests cover ordering, search, scenarios, actions, decision history, 
 1. **AI provider/model:** not named in source requirements. Keep AI optional and provider-neutral until explicitly chosen; no blocker to a useful no-key MVP.
 2. **Synthetic dependency edge:** no source currently confirms that PR-841 blocks the Mobile beta. Keep the relationship inferred and say confirmation is needed. Do not manufacture a record to make the risk look certain.
 3. **Conflict fixture authority:** approve which system is authoritative for each conflicting field before implementing resolution guidance. Until then, show both values and timestamps without choosing.
-4. **Repository/deployment target:** GitHub owner/repository, Vercel team/project, and production branch are not provided. Required before remote setup/deployment.
+4. **Deployment target:** the GitHub owner, repository, and `main` branch are established. Vercel team/project and production deployment settings remain to be selected before deployment.
 5. **Font licensing/assets:** font files are not bundled. Confirm allowed font distribution or rely on named system fallbacks.
 6. **Raster exports:** high-fidelity references are not editable design-source documents and do not prove implementation behavior. Browser-rendered comparison comes after coding approval.
 
 ## Current phase exit report
 
-The interactive browser-local demo is implemented. It includes Search and feed filters, PM/EM lenses, local Assign/Mark Done/Snooze/Undo, Impact Card decision confirmation/history, synthetic scenarios, versioned localStorage with reset and malformed-data recovery, and an optional server-only OpenAI briefing with deterministic fallback. The original approved raster exports were removed during earlier cleanup; text and token specifications remain. Browser review covered Today, Priority, and Item Details at desktop-sized viewport; all four routes were reviewed at 390×844. Prior 360px captures cover Today, Search, and Item Details; the 360×800 viewport and full mobile action/dialog paths were not completed in this review. Available screenshots are listed under `screens/implementation-review/final-qa/`. `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd test` (13 passing), and `npm.cmd run build` passed. A configured-key live provider test, desktop Search review, complete 360×800 mobile workflow review, keyboard-only/accessibility audit, and public Vercel deployment/public URL smoke test remain outstanding.
+The interactive browser-local demo is implemented and published in the public GitHub repository. It includes Search and feed filters, PM/EM lenses, local Assign/Mark Done/Snooze/Undo, Impact Card decision confirmation/history, synthetic scenarios, versioned localStorage with reset and malformed-data recovery, and an optional server-only OpenAI briefing with deterministic fallback. The original approved raster exports were removed during earlier cleanup; text and token specifications remain. Browser review covered Today, Priority, and Item Details at desktop-sized viewport; all four routes were reviewed at 390×844. Prior 360px captures cover Today, Search, and Item Details; the 360×800 viewport and full mobile action/dialog paths were not completed in that review. Available screenshots are listed under `../screens/implementation-review/final-qa/`. `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd test` (13 passing), and `npm.cmd run build` passed. A configured-key live provider test, desktop Search review, complete 360×800 mobile workflow review, keyboard-only/accessibility audit, and public Vercel deployment/public URL smoke test remain outstanding.
 
-**Next phase:** public deployment setup and a public URL smoke test, once the repository and Vercel target are chosen. Preserve browser-local isolation and synthetic/not-connected attribution. Live Jira/GitHub/Slack integrations remain out of scope.
+**Next phase:** choose the Vercel account/team and project, then set up a deployment and public URL smoke test. Preserve browser-local isolation and synthetic/not-connected attribution. Live Jira/GitHub/Slack integrations remain out of scope.
